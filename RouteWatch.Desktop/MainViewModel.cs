@@ -62,23 +62,25 @@ public partial class MainViewModel : ObservableObject
     private async Task LoadAsync()
     {
         IsBusy = true;
-        try { var branch = BranchCode; await LoadStoredAsync(branch); Message = $"Showing saved records for {branch}."; }
+        try { var branch = BranchCode.Trim(); await LoadStoredAsync(branch); Message = $"Showing saved records for {branch}."; }
         catch (Exception e) { Message = $"Could not load saved records: {e.Message}"; }
         finally { IsBusy = false; }
     }
     private async Task RefreshAsync()
     {
         IsBusy = true;
-        var branch = BranchCode;
+        var branch = BranchCode.Trim();
+        var address = BaseAddress.Trim();
+        var delayTest = UseDelayTestEndpoint;
+        Message = delayTest ? $"Refreshing {branch} using the 10-second delay test..." : $"Refreshing {branch}...";
         try
         {
             await LoadStoredAsync(branch);
-            var delayTest = UseDelayTestEndpoint;
-            Message = delayTest ? $"Refreshing {branch} using the 10-second delay test..." : $"Refreshing {branch}...";
-            var count = await _service.RefreshAsync(BaseAddress, branch, useDelayTestEndpoint: delayTest);
+            var count = await _service.RefreshAsync(address, branch, useDelayTestEndpoint: delayTest);
             await LoadStoredAsync(branch);
             Message = $"{(delayTest ? "Delay test" : "Refresh")} succeeded for {branch}: {count} received. Showing saved records.";
         }
+        catch (OperationCanceledException) { Message = $"Refresh timed out for {branch}. Showing previously saved records if available."; }
         catch (Exception e) { Message = $"Refresh failed: {e.Message} Showing previously saved records if available."; }
         finally { IsBusy = false; }
     }
@@ -87,12 +89,13 @@ public partial class MainViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            if (VisibleShipments.Count == 0) { Message = "There are no displayed shipments to export."; return; }
+            var displayed = VisibleShipments.ToArray();
+            if (displayed.Length == 0) { Message = "There are no displayed shipments to export."; return; }
             if (ChooseExportFileAsync is null) { Message = "Export is unavailable."; return; }
             var path = await ChooseExportFileAsync("routewatch-shipments.csv");
             if (path is null) { Message = "Export cancelled."; return; }
-            await File.WriteAllTextAsync(path, ShipmentReports.Csv(VisibleShipments));
-            Message = $"Exported {VisibleShipments.Count} displayed shipments.";
+            await File.WriteAllTextAsync(path, ShipmentReports.Csv(displayed));
+            Message = $"Exported {displayed.Length} displayed shipments.";
         }
         catch (Exception e) { Message = $"Export failed: {e.Message}"; }
         finally { IsBusy = false; }
