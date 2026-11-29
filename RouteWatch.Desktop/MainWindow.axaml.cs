@@ -8,6 +8,7 @@ public partial class MainWindow : Window
 {
     private static readonly IBrush EvenRow = new SolidColorBrush(Color.Parse("#FFFFFF"));
     private static readonly IBrush OddRow = new SolidColorBrush(Color.Parse("#F5F8FC"));
+    internal string? StartupConfigurationWarning { get; init; }
 
     public MainWindow()
     {
@@ -20,7 +21,10 @@ public partial class MainWindow : Window
                 var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Export shipments", SuggestedFileName = name, DefaultExtension = "csv" });
                 return file?.TryGetLocalPath();
             };
-            await vm.LoadCommand.ExecuteAsync(null);
+            if (RouteWatch.Core.ShipmentRules.ValidBranch(vm.BranchCode))
+                await vm.LoadCommand.ExecuteAsync(null);
+            if (StartupConfigurationWarning is { } warning)
+                vm.Message = warning + " " + (vm.Message == "Ready." ? "" : vm.Message);
         };
     }
 
