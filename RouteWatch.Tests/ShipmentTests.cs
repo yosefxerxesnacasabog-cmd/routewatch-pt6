@@ -246,4 +246,3 @@ public sealed class ShipmentTests
         shipments.Select(s => (s.Id, s.BranchCode, s.TrackingNumber, s.Origin, s.Destination, s.Status,
             s.LastUpdatedUtc.Ticks, s.LastUpdatedUtc.Offset)).ToArray();
 }
-
