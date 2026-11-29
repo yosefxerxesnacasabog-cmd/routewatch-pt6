@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.VisualBasic.FileIO;
+using Microsoft.EntityFrameworkCore;
 using RouteWatch.Core;
 using RouteWatch.Desktop;
 using Xunit;
@@ -179,6 +180,34 @@ public sealed class ShipmentTests
         var records = await reopened.GetBranchAsync(Branch);
         AssertBranchOne(records);
         Assert.Equal(saved, Snapshot(records));
+    }
+
+    [Fact]
+    public async Task LegacyDatabaseKeepsLatestRecordPerBranch()
+    {
+        await using var env = new TestEnvironment();
+        await using (var db = new ShipmentDb(env.Options))
+        {
+            await db.Database.EnsureCreatedAsync();
+            await db.Database.ExecuteSqlRawAsync("""
+                DROP INDEX UX_Shipments_BranchCode_TrackingNumber;
+                CREATE INDEX IX_Shipments_BranchCode_TrackingNumber ON Shipments (BranchCode, TrackingNumber);
+                """);
+            db.AddRange(
+                new Shipment { Id = 1, BranchCode = Branch, TrackingNumber = "SAME", LastUpdatedUtc = Utc(11, 8) },
+                new Shipment { Id = 2, BranchCode = Branch, TrackingNumber = "SAME", LastUpdatedUtc = Utc(10, 8) },
+                new Shipment { Id = 3, BranchCode = OtherBranch, TrackingNumber = "SAME", LastUpdatedUtc = Utc(10, 8) });
+            await db.SaveChangesAsync();
+        }
+
+        await env.Service.InitializeAsync();
+        await env.Service.InitializeAsync();
+        Assert.Equal(1, Assert.Single(await env.Service.GetBranchAsync(Branch)).Id);
+        Assert.Equal(3, Assert.Single(await env.Service.GetBranchAsync(OtherBranch)).Id);
+
+        await using var reopened = new ShipmentDb(env.Options);
+        reopened.Add(new Shipment { BranchCode = Branch, TrackingNumber = "SAME", LastUpdatedUtc = Utc(12, 8) });
+        await Assert.ThrowsAsync<DbUpdateException>(() => reopened.SaveChangesAsync());
     }
 
     private static async Task Seed(TestEnvironment env)
