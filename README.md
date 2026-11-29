@@ -1,6 +1,11 @@
 # RouteWatch | ITSD81 Performance Task 6
 
-**Pair members** — [Student 1] and [Student 2]. Replace these placeholders before submission.
+**Section** — BSIT3C
+
+**Pair members**
+
+- Yosef Xerxes S. Nacasabog — 2024300141
+- Jazz Dwight W. Salac — 2024302318
 
 RouteWatch retrieves shipments from HubLink, stores them in SQLite, and displays and exports records for the selected branch.
 
@@ -34,4 +39,4 @@ Keep the entire published directory together. Run `RouteWatch.Desktop.exe` from 
 
 ## Acknowledgment
 
-OpenAI Codex assisted with implementing the xUnit suite, diagnosing and repairing defects, and preparing release and verification documentation.
+ChatGPT assisted with implementing the xUnit suite, diagnosing and repairing defects, and preparing release and verification documentation.
